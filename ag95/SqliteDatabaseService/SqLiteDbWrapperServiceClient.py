@@ -1,4 +1,6 @@
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from typing import (List,
                     AnyStr,
                     Optional,
@@ -28,6 +30,20 @@ class SqLiteDbWrapperServiceClient:
         """
         self.base_url = f"http://{host}:{port}"
         self.session = requests.Session()
+
+        retry_strategy = Retry(
+            total=3,
+            backoff_factor=0.1,
+            status_forcelist=[429, 500, 502, 503, 504],
+        )
+        adapter = HTTPAdapter(
+            pool_connections=5,
+            pool_maxsize=20,
+            max_retries=retry_strategy,
+            pool_block=False,
+        )
+        self.session.mount('http://', adapter)
+        self.session.mount('https://', adapter)
 
     def __enter__(self):
         """Enables use of the 'with' statement."""
