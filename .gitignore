@@ -6,3 +6,5 @@ runtime_log.log
 /ag95/sqlite
 /venv
 activate.bat
+/activate.ps1
+/activate.sh
