@@ -5,7 +5,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.0.0/jquery.min.js"></script>
     <link href="https://cdn.datatables.net/3.0.1/css/dataTables.dataTables.min.css" rel="stylesheet">
     <script src="https://cdn.datatables.net/3.0.1/js/dataTables.min.js"></script>
-    <script src="https://cdn.plot.ly/plotly-3.7.0.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-4.4.0.min.js"></script>
     <meta charset=utf-8 />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{page_title}}</title>
@@ -47,6 +47,15 @@
         table#{{table.table_id}}.dataTable tbody tr:hover > .sorting_1 {
           background-color: #ffa;
         }
+
+        {% if table.column_widths %}
+          {% for width in table.column_widths %}
+        table#{{table.table_id}}.dataTable th:nth-child({{forloop.counter|stringformat:"s"}}),
+        table#{{table.table_id}}.dataTable td:nth-child({{forloop.counter|stringformat:"s"}}) {
+          width: {{width}};
+        }
+          {% endfor %}
+        {% endif %}
       {% endfor %}
 
       .content {
@@ -96,7 +105,7 @@
             "smart": false
           },
           columnDefs: [
-            { targets: {{table.restrict_width_columns}}, width: '2%' }
+            {% if not table.column_widths %}{ targets: {{table.restrict_width_columns}}, width: '2%' }{% endif %}
           ]
       });
 
@@ -176,7 +185,7 @@
       <div style="word-break: break-all; overflow-wrap: break-word;"> {{table.table_subtitle}} </div>
       {% endautoescape %}
 
-      <table id="{{table.table_id}}" class="display compact nowrap" width="100%">
+      <table id="{{table.table_id}}" class="display compact nowrap" width="100%"{% if table.column_widths %} style="table-layout:fixed;"{% endif %}>
 
         <thead>
           <tr>
