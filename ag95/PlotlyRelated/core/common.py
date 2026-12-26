@@ -26,7 +26,13 @@ def _trace_kwargs(plot,
         kwargs = {'x': plot.x_axis[i],
                   'y': plot.y_axis[i]}
     if plot.name:
-        kwargs |= ({'name': plot.name[i]})
+        trace_name = plot.name[i]
+        kwargs |= ({'name': trace_name})
+        # Plotly drops 'name' from the default hoverinfo of single-trace
+        # figures; keep it explicitly so named traces show their full name
+        # on hover (hoverlabel_namelength=-1 prevents truncation).
+        if trace_name and not getattr(plot, 'hovertemplate', None):
+            kwargs |= ({'hoverinfo': 'all'})
     if plot.colors:
         if plot_type.__name__ == go.Scatter.__name__:
             kwargs |= ({'line': {'color': plot.colors[i]}})
@@ -78,8 +84,14 @@ def _apply_shared_layout(fig,
         layout['height'] = height
     layout['hovermode'] = hovermode_override or getattr(plot, 'hovermode', None) or default_hovermode
     showlegend = getattr(plot, 'showlegend', None)
+    names = getattr(plot, 'name', None)
+    if isinstance(names, str):
+        names = [names]
     if showlegend is not None:
         layout['showlegend'] = showlegend
+    elif names and any(names):
+        # Plotly hides the legend for single-trace figures by default
+        layout['showlegend'] = True
     fig.update_layout(**layout)
 
     x_range = getattr(plot, 'x_range', None)
