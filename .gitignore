@@ -9,3 +9,4 @@ activate.bat
 /activate.ps1
 /activate.sh
 /ag95.egg-info
+/ag95/PlotlyRelated/demos/_output/
