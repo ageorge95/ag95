@@ -1,7 +1,7 @@
 # ag95
 Repository for common code used in some of my other repos. Compatible with python 3.15.x
 
-Currently ag95 has the following modules and utilities.:
+Currently, ag95 has the following modules and utilities.:
 
 <table border="1" cellspacing="0" cellpadding="5">
   <thead>    
