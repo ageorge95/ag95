@@ -77,6 +77,8 @@ try:
     from .PlotlyRelated.PlotlyRelatedBase import (ScatterPlotDef,
                                                   BarPlotDef,
                                                   HistogramPlotDef,
+                                                  CategoryBarPlotDef,
+                                                  GanttPlotDef,
                                                   SinglePlot,
                                                   MultiRowPlot)
     from .TemplatesHtml.export_html_templates import export_html_templates

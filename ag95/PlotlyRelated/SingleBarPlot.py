@@ -162,4 +162,42 @@ if __name__ == '__main__':
           f' NOTE: Text should be at the TOP of the plot.'
           f' press any key to continue, if the manual test is passed.')
 
+    # TEST SingleBarPlot [stacked & bargap & text]
+    SinglePlot(plot=BarPlotDef(x_axis=[[1, 2, 3, 4, 5],
+                                       [1, 2, 3, 4, 5]],
+                               y_axis=[[2, 2, 2, 3, 4],
+                                       [3, 3, 3, 4, 5]],
+                               name=['my_plot_line_1',
+                                     'my_plot_line_2'],
+                               barmode='stack',
+                               bargap=0.1,
+                               text=[[2, 2, 2, 3, 4],
+                                     [3, 3, 3, 4, 5]],
+                               textposition='auto')).return_html_BarPlot(show_fig=True)
+    input(f'You should see SingleBarPlot [stacked & bargap & text];'
+          f' press any key to continue, if the manual test is passed.')
+
+    # TEST SingleBarPlot [grouped & base & customdata & hovertemplate]
+    SinglePlot(plot=BarPlotDef(x_axis=[[1, 2, 3]],
+                               y_axis=[[3, 4, 2]],
+                               name=['ranges'],
+                               barmode='group',
+                               base=[[1, 1, 2]],
+                               customdata=[['low', 'mid', 'high']],
+                               hovertemplate='Value: %{y}<br>Level: %{customdata}<extra></extra>',
+                               hovermode='closest')).return_html_BarPlot(show_fig=True)
+    input(f'You should see SingleBarPlot [grouped & base & customdata & hovertemplate];'
+          f' press any key to continue, if the manual test is passed.')
+
+    # TEST SingleBarPlot [horizontal & reverse_categories]
+    SinglePlot(plot=BarPlotDef(x_axis=[['A', 'B', 'C']],
+                               y_axis=[[10, 20, 15]],
+                               name=['horizontal'],
+                               horizontal=True,
+                               reverse_categories=True,
+                               text=[[10, 20, 15]])).return_html_BarPlot(show_fig=True)
+    input(f'You should see SingleBarPlot [horizontal & reverse_categories];'
+          f' NOTE: first category should be at the TOP.'
+          f' press any key to continue, if the manual test is passed.')
+
     print('All tests are PASSED !')

@@ -163,4 +163,24 @@ if __name__ == '__main__':
           f' NOTE: Text should be at the TOP of the plot.'
           f' press any key to continue, if the manual test is passed.')
 
+    # TEST SingleScatterPlot [markers]
+    SinglePlot(plot=ScatterPlotDef(x_axis=[[1, 2, 3, 4, 5],
+                                           [1, 2, 3, 4, 5]],
+                                   y_axis=[[2, 2, 2, 3, 4],
+                                           [3, 3, 3, 4, 5]],
+                                   name=['my_plot_line_1',
+                                         'my_plot_line_2'],
+                                   mode=['markers', 'lines+markers'])).return_html_ScatterPlot(show_fig=True)
+    input(f'You should see SingleScatterPlot [markers];'
+          f' press any key to continue, if the manual test is passed.')
+
+    # TEST SingleScatterPlot [single point with lines mode auto-upgraded]
+    SinglePlot(plot=ScatterPlotDef(x_axis=[[3]],
+                                   y_axis=[[7]],
+                                   name=['single_point'],
+                                   mode='lines')).return_html_ScatterPlot(show_fig=True)
+    input(f'You should see SingleScatterPlot [single point with lines mode auto-upgraded];'
+          f' NOTE: the single point should be visible as a marker.'
+          f' press any key to continue, if the manual test is passed.')
+
     print('All tests are PASSED !')

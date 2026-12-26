@@ -6,6 +6,104 @@ from plotly.subplots import make_subplots
 from datetime import (datetime,
                       timedelta)
 
+def _fmt_num(value):
+    if value is None or value == 0:
+        return ''
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if isinstance(value, int) or value.is_integer():
+            return str(int(value))
+        if abs(value) < 0.01:
+            return f'{value:g}'
+        return f'{value:.2f}'.rstrip('0').rstrip('.')
+    return str(value)
+
+def _trace_kwargs(plot,
+                  plot_type,
+                  i,
+                  allow_horizontal: bool = True):
+    horizontal = allow_horizontal and getattr(plot, 'horizontal', False)
+    if horizontal:
+        kwargs = {'y': plot.x_axis[i],
+                  'x': plot.y_axis[i],
+                  'orientation': 'h'}
+    else:
+        kwargs = {'x': plot.x_axis[i],
+                  'y': plot.y_axis[i]}
+    if plot.name:
+        kwargs |= ({'name': plot.name[i]})
+    if plot.colors:
+        if plot_type.__name__ == go.Scatter.__name__:
+            kwargs |= ({'line': {'color': plot.colors[i]}})
+        elif (plot_type.__name__ == go.Bar.__name__ or
+              plot_type.__name__ == go.Histogram.__name__):
+            kwargs |= ({'marker_color': plot.colors[i]})
+    if hasattr(plot, 'forced_width'):
+        if plot.forced_width:
+            kwargs |= ({'width': plot.forced_width})
+    if hasattr(plot, 'fill_method'):
+        if plot.fill_method:
+            kwargs |= ({'fill': plot.fill_method[i]})
+    if plot_type.__name__ == go.Bar.__name__:
+        if getattr(plot, 'base', None):
+            kwargs |= ({'base': plot.base[i] if isinstance(plot.base, list) and
+                        len(plot.base) > 0 and isinstance(plot.base[0], list) else plot.base})
+        if getattr(plot, 'text', None):
+            kwargs |= ({'text': plot.text[i],
+                        'textposition': getattr(plot, 'textposition', 'auto')})
+        customdata = getattr(plot, 'customdata', None)
+        if customdata:
+            kwargs |= ({'customdata': customdata[i]})
+        hovertemplate = getattr(plot, 'hovertemplate', None)
+        if hovertemplate:
+            kwargs |= ({'hovertemplate': hovertemplate if isinstance(hovertemplate, str)
+                        else hovertemplate[i]})
+    if plot_type.__name__ == go.Scatter.__name__:
+        mode = getattr(plot, 'mode', None)
+        trace_mode = mode if isinstance(mode, str) else (mode[i] if mode else 'lines')
+        if trace_mode == 'lines' and len(plot.x_axis[i]) < 2:
+            trace_mode = 'lines+markers'
+        kwargs |= ({'mode': trace_mode})
+    return kwargs
+
+def _apply_bar_layout(fig, plot):
+    if getattr(plot, 'barmode', None):
+        fig.update_layout(barmode=plot.barmode)
+    if getattr(plot, 'bargap', None) is not None:
+        fig.update_layout(bargap=plot.bargap)
+
+def _apply_shared_layout(fig,
+                         plot,
+                         default_hovermode: str = 'x',
+                         hovermode_override: str = None,
+                         empty_text_override: str = None):
+    layout = {}
+    height = getattr(plot, 'height', None)
+    if height is not None:
+        layout['height'] = height
+    layout['hovermode'] = hovermode_override or getattr(plot, 'hovermode', None) or default_hovermode
+    showlegend = getattr(plot, 'showlegend', None)
+    if showlegend is not None:
+        layout['showlegend'] = showlegend
+    fig.update_layout(**layout)
+
+    x_range = getattr(plot, 'x_range', None)
+    if x_range:
+        if isinstance(x_range[0], datetime):
+            fig.update_xaxes(type='date')
+        fig.update_xaxes(range=x_range)
+
+    empty_text = getattr(plot, 'empty_text', None) or empty_text_override
+    if empty_text:
+        if not x_range:
+            fig.update_xaxes(showticklabels=False, showgrid=False, zeroline=False)
+            fig.update_yaxes(showticklabels=False, showgrid=False, zeroline=False)
+        else:
+            fig.update_yaxes(range=[0, 1])
+        fig.add_annotation(text=empty_text,
+                           xref='paper', yref='paper', x=0.5, y=0.5,
+                           showarrow=False,
+                           font=dict(size=14, color='grey'))
+
 class ScatterPlotDef:
     def __init__(self,
                  x_axis: List[List],
@@ -20,7 +118,13 @@ class ScatterPlotDef:
                  grey_out_missing_data_until_current_datetime: bool = False,
                  fill_method: List[Literal["tonexty", "tozeroy"]] | bool = None,
                  use_full_number_format: bool = False,
-                 x_annotations: List[List] = None):
+                 x_annotations: List[List] = None,
+                 height: int = None,
+                 hovermode: str = None,
+                 x_range: List = None,
+                 empty_text: str = None,
+                 showlegend: bool = None,
+                 mode: List[str] | str = None):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -35,6 +139,12 @@ class ScatterPlotDef:
         self.fill_method = fill_method
         self.use_full_number_format = use_full_number_format
         self.x_annotations = x_annotations
+        self.height = height
+        self.hovermode = hovermode
+        self.x_range = x_range
+        self.empty_text = empty_text
+        self.showlegend = showlegend
+        self.mode = mode
 
         self.now = datetime.now()
 
@@ -52,7 +162,21 @@ class BarPlotDef:
                  grey_out_missing_data_until_current_datetime: bool = False,
                  forced_width: float = 0,
                  use_full_number_format: bool = False,
-                 x_annotations: List[List] = None):
+                 x_annotations: List[List] = None,
+                 height: int = None,
+                 hovermode: str = None,
+                 x_range: List = None,
+                 empty_text: str = None,
+                 showlegend: bool = None,
+                 barmode: Literal['stack', 'group', 'overlay'] = None,
+                 bargap: float = None,
+                 horizontal: bool = False,
+                 reverse_categories: bool = False,
+                 base: List[List] | List = None,
+                 text: List[List] = None,
+                 textposition: str = 'auto',
+                 customdata: List[List] = None,
+                 hovertemplate: List[str] | str = None):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -67,6 +191,20 @@ class BarPlotDef:
         self.forced_width = forced_width
         self.use_full_number_format = use_full_number_format
         self.x_annotations = x_annotations
+        self.height = height
+        self.hovermode = hovermode
+        self.x_range = x_range
+        self.empty_text = empty_text
+        self.showlegend = showlegend
+        self.barmode = barmode
+        self.bargap = bargap
+        self.horizontal = horizontal
+        self.reverse_categories = reverse_categories
+        self.base = base
+        self.text = text
+        self.textposition = textposition
+        self.customdata = customdata
+        self.hovertemplate = hovertemplate
 
         self.now = datetime.now()
 
@@ -84,7 +222,12 @@ class HistogramPlotDef:
                  grey_out_missing_data_until_current_datetime: bool = False,
                  forced_width: float = 0,
                  use_full_number_format: bool = False,
-                 x_annotations: List[List] = None):
+                 x_annotations: List[List] = None,
+                 height: int = None,
+                 hovermode: str = None,
+                 x_range: List = None,
+                 empty_text: str = None,
+                 showlegend: bool = None):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -99,40 +242,116 @@ class HistogramPlotDef:
         self.forced_width = forced_width
         self.use_full_number_format = use_full_number_format
         self.x_annotations = x_annotations
+        self.height = height
+        self.hovermode = hovermode
+        self.x_range = x_range
+        self.empty_text = empty_text
+        self.showlegend = showlegend
 
         self.now = datetime.now()
 
+class CategoryBarPlotDef:
+    def __init__(self,
+                 categories: List[str],
+                 values: List[List] | Dict[str, List],
+                 names: List[str] = None,
+                 colors: List[str] = None,
+                 title: str | bool = None,
+                 horizontal: bool = False,
+                 stacked: bool = False,
+                 show_values: bool = True,
+                 y_title: str = '',
+                 x_title: str = '',
+                 height: int = None,
+                 hovermode: str = None,
+                 x_range: List = None,
+                 empty_text: str = None,
+                 showlegend: bool = None):
+        if isinstance(values, dict):
+            names = names or list(values.keys())
+            values = list(values.values())
+        self.categories = categories
+        self.values = values or []
+        self.names = names
+        self.colors = colors
+        self.title = title
+        self.horizontal = horizontal
+        self.stacked = stacked
+        self.show_values = show_values
+        self.y_title = y_title
+        self.x_title = x_title
+        series_count = len(self.values)
+        if height is None:
+            height = max(360, min(900, 28 * len(categories) + 120)) if horizontal else 360
+        self.height = height
+        if hovermode is None:
+            if horizontal:
+                hovermode = 'y unified' if series_count > 1 else 'closest'
+            else:
+                hovermode = 'x unified' if series_count > 1 else 'closest'
+        self.hovermode = hovermode
+        self.x_range = x_range
+        self.empty_text = empty_text
+        self.showlegend = showlegend if showlegend is not None else series_count > 1
+        self.barmode = 'stack' if stacked else 'group'
+
+class GanttPlotDef:
+    def __init__(self,
+                 lanes: List[str],
+                 segments: List[Dict],
+                 state_colors: Dict[str, str] = None,
+                 state_hovertemplates: Dict[str, str] = None,
+                 title: str | bool = None,
+                 height: int = None,
+                 hovermode: str = None,
+                 x_range: List = None,
+                 empty_text: str = None,
+                 showlegend: bool = None):
+        self.lanes = lanes or []
+        self.segments = segments or []
+        self.state_colors = state_colors
+        self.state_hovertemplates = state_hovertemplates
+        self.title = title
+        self.height = height if height is not None else max(360, min(800, 38 * len(self.lanes) + 120))
+        self.hovermode = hovermode or 'closest'
+        self.x_range = x_range
+        self.empty_text = empty_text
+        self.showlegend = showlegend
+
 class SinglePlot:
     def __init__(self,
-                 plot: ScatterPlotDef | BarPlotDef | HistogramPlotDef):
+                 plot: ScatterPlotDef | BarPlotDef | HistogramPlotDef | CategoryBarPlotDef | GanttPlotDef):
 
         self.plot = plot
+
+    def _return_html_from_figure(self,
+                                 fig: go.Figure,
+                                 default_hovermode: str = 'x',
+                                 show_fig: bool = False,
+                                 include_plotlyjs: bool = False,
+                                 full_html: bool = True,
+                                 hovermode_override: str = None,
+                                 empty_text_override: str = None):
+        fig.update_layout(margin=dict(l=25, r=25, t=50, b=25),
+                          hoverlabel_namelength=-1)
+        _apply_shared_layout(fig,
+                             self.plot,
+                             default_hovermode=default_hovermode,
+                             hovermode_override=hovermode_override,
+                             empty_text_override=empty_text_override)
+        if show_fig:
+            fig.show()
+        return fig.to_html(include_plotlyjs=include_plotlyjs,
+                           full_html=full_html)
 
     def _return_html_plot(self,
                           plot_type: type(go.Scatter) | type(go.Bar) | type(go.Histogram),
                           show_fig: bool = False,
-                          include_plotlyjs: bool = False):
+                          include_plotlyjs: bool = False,
+                          full_html: bool = True):
         data = []
         for i in range(len(self.plot.x_axis)):
-            kwargs = {'x': self.plot.x_axis[i],
-                      'y': self.plot.y_axis[i]}
-            if self.plot.name:
-                kwargs |= ({'name': self.plot.name[i]})
-            if self.plot.colors:
-                if plot_type.__name__ is go.Scatter.__name__:
-                    kwargs |= ({'line': {'color': self.plot.colors[i]}})
-                elif (plot_type.__name__ is go.Bar.__name__ or
-                      plot_type.__name__ is go.Histogram.__name__):
-                    kwargs |= ({'marker_color': self.plot.colors[i]})
-            if hasattr(self.plot, 'forced_width'):
-                if self.plot.forced_width:
-                    kwargs |= ({'width': self.plot.forced_width})
-            # fill method for scatter plots
-            if hasattr(self.plot, 'fill_method'):
-                if self.plot.fill_method:
-                    kwargs |= ({'fill': self.plot.fill_method[i]})
-
-            data.append(plot_type(**kwargs))
+            data.append(plot_type(**_trace_kwargs(self.plot, plot_type, i)))
 
         fig = go.Figure(data=data,
                         layout={'title_text': self.plot.title})
@@ -210,6 +429,12 @@ class SinglePlot:
 
         fig.update_layout(**update_args)
 
+        _apply_shared_layout(fig, self.plot, default_hovermode='x')
+        if plot_type.__name__ == go.Bar.__name__:
+            _apply_bar_layout(fig, self.plot)
+            if getattr(self.plot, 'reverse_categories', False):
+                fig.update_yaxes(autorange='reversed')
+
         if hasattr(self.plot, 'x_annotations') and self.plot.x_annotations:
                 for prediction in self.plot.x_annotations:
                     # add dashed lines
@@ -244,31 +469,145 @@ class SinglePlot:
                         )
                     )
 
-        if show_fig:
-            fig.show()
-
-        return fig.to_html(include_plotlyjs=include_plotlyjs)
+        return self._return_html_from_figure(fig,
+                                             default_hovermode='x',
+                                             show_fig=show_fig,
+                                             include_plotlyjs=include_plotlyjs,
+                                             full_html=full_html)
 
     def return_html_ScatterPlot(self,
                                 show_fig: bool = False,
-                                include_plotlyjs: bool = False):
+                                include_plotlyjs: bool = False,
+                                full_html: bool = True):
         return self._return_html_plot(plot_type=go.Scatter,
                                       show_fig=show_fig,
-                                      include_plotlyjs=include_plotlyjs)
+                                      include_plotlyjs=include_plotlyjs,
+                                      full_html=full_html)
 
     def return_html_BarPlot(self,
                             show_fig: bool = False,
-                            include_plotlyjs: bool = False):
+                            include_plotlyjs: bool = False,
+                            full_html: bool = True):
         return self._return_html_plot(plot_type=go.Bar,
                                       show_fig=show_fig,
-                                      include_plotlyjs=include_plotlyjs)
+                                      include_plotlyjs=include_plotlyjs,
+                                      full_html=full_html)
 
     def return_html_HistogramPlot(self,
                                   show_fig: bool = False,
-                                  include_plotlyjs: bool = False):
+                                  include_plotlyjs: bool = False,
+                                  full_html: bool = True):
         return self._return_html_plot(plot_type=go.Histogram,
                                       show_fig=show_fig,
-                                      include_plotlyjs=include_plotlyjs)
+                                      include_plotlyjs=include_plotlyjs,
+                                      full_html=full_html)
+
+    def return_html_CategoryBarPlot(self,
+                                    show_fig: bool = False,
+                                    include_plotlyjs: bool = False,
+                                    full_html: bool = True):
+        plot = self.plot
+        categories = plot.categories
+        has_data = bool(categories) and any(
+            any(v is not None and v != 0 for v in series) for series in plot.values
+        )
+        fig = go.Figure(layout={'title_text': plot.title})
+        if plot.y_title:
+            fig.update_layout(yaxis_title=plot.y_title)
+        if plot.x_title:
+            fig.update_layout(xaxis_title=plot.x_title)
+        if not has_data:
+            return self._return_html_from_figure(fig,
+                                                 default_hovermode='closest',
+                                                 show_fig=show_fig,
+                                                 include_plotlyjs=include_plotlyjs,
+                                                 full_html=full_html,
+                                                 hovermode_override='closest',
+                                                 empty_text_override='No data')
+
+        traces = []
+        for idx, series in enumerate(plot.values):
+            kwargs = {'name': plot.names[idx] if plot.names and idx < len(plot.names) else None}
+            if plot.colors and idx < len(plot.colors):
+                kwargs['marker_color'] = plot.colors[idx]
+            if plot.show_values:
+                kwargs['text'] = [_fmt_num(v) for v in series]
+                kwargs['textposition'] = 'auto'
+            if plot.horizontal:
+                traces.append(go.Bar(y=categories, x=series, orientation='h', **kwargs))
+            else:
+                traces.append(go.Bar(x=categories, y=series, **kwargs))
+        fig.add_traces(traces)
+        fig.update_layout(barmode=plot.barmode)
+        if plot.horizontal:
+            fig.update_yaxes(autorange='reversed')
+
+        return self._return_html_from_figure(fig,
+                                             default_hovermode=plot.hovermode,
+                                             show_fig=show_fig,
+                                             include_plotlyjs=include_plotlyjs,
+                                             full_html=full_html)
+
+    def return_html_GanttPlot(self,
+                              show_fig: bool = False,
+                              include_plotlyjs: bool = False,
+                              full_html: bool = True):
+        plot = self.plot
+        fig = go.Figure(layout={'title_text': plot.title})
+        by_state = {}
+        for seg in plot.segments:
+            if seg['end'] < seg['start']:
+                continue
+            by_state.setdefault(seg['state'], []).append(seg)
+
+        if not by_state:
+            return self._return_html_from_figure(fig,
+                                                 default_hovermode='closest',
+                                                 show_fig=show_fig,
+                                                 include_plotlyjs=include_plotlyjs,
+                                                 full_html=full_html,
+                                                 hovermode_override='closest',
+                                                 empty_text_override='No data')
+
+        traces = []
+        for state, state_segments in by_state.items():
+            ys, bases, widths, custom = [], [], [], []
+            for seg in state_segments:
+                ys.append(seg['lane'])
+                bases.append(seg['start'])
+                delta = seg['end'] - seg['start']
+                width_ms = delta.total_seconds() * 1000.0 if isinstance(delta, timedelta) else float(delta) * 1000.0
+                widths.append(max(width_ms, 1000.0))
+                custom.append(seg.get('customdata'))
+            kwargs = {'name': state,
+                      'y': ys,
+                      'x': widths,
+                      'base': bases,
+                      'orientation': 'h'}
+            color = (plot.state_colors or {}).get(state)
+            if color is None:
+                color = next((s.get('color') for s in state_segments if s.get('color')), None)
+            if color:
+                kwargs['marker_color'] = color
+            if any(_ is not None for _ in custom):
+                kwargs['customdata'] = custom
+            hover_template = next((s['hover_template'] for s in state_segments if s.get('hover_template')), None)
+            if hover_template is None and plot.state_hovertemplates:
+                hover_template = plot.state_hovertemplates.get(state)
+            if hover_template:
+                kwargs['hovertemplate'] = hover_template
+            traces.append(go.Bar(**kwargs))
+
+        fig.add_traces(traces)
+        fig.update_layout(barmode='overlay')
+        fig.update_yaxes(categoryorder='array',
+                         categoryarray=list(reversed(plot.lanes)),
+                         range=[-0.5, len(plot.lanes) - 0.5])
+        return self._return_html_from_figure(fig,
+                                             default_hovermode=plot.hovermode,
+                                             show_fig=show_fig,
+                                             include_plotlyjs=include_plotlyjs,
+                                             full_html=full_html)
 
 class MultiRowPlot:
     def __init__(self,
@@ -286,21 +625,25 @@ class MultiRowPlot:
                           plot_type: type(go.Scatter) | type(go.Bar),
                           show_fig: bool = False,
                           include_plotlyjs: bool = False,
-                          use_hoversubplots: bool = False):
+                          use_hoversubplots: bool = False,
+                          full_html: bool = True):
 
         if use_hoversubplots:
             return self._return_html_plot_with_hoversubplots(plot_type = plot_type,
                                                               show_fig = show_fig,
-                                                              include_plotlyjs = include_plotlyjs)
+                                                              include_plotlyjs = include_plotlyjs,
+                                                              full_html = full_html)
         else:
             return self._return_html_plot_without_hoversubplots(plot_type=plot_type,
                                                                 show_fig=show_fig,
-                                                                include_plotlyjs=include_plotlyjs)
+                                                                include_plotlyjs=include_plotlyjs,
+                                                                full_html=full_html)
 
     def _return_html_plot_without_hoversubplots(self,
                                                 plot_type: type(go.Scatter) | type(go.Bar),
                                                 show_fig: bool = False,
-                                                include_plotlyjs: bool = False):
+                                                include_plotlyjs: bool = False,
+                                                full_html: bool = True):
 
         fig = make_subplots(rows=len(self.plots),
                             cols=1,
@@ -311,24 +654,8 @@ class MultiRowPlot:
         for row_id, plot in enumerate(self.plots, 1):
             traces = []
             for i in range(len(plot.x_axis)):
-                kwargs = {'x': plot.x_axis[i],
-                          'y': plot.y_axis[i]}
-                if plot.name:
-                    kwargs |= ({'name': plot.name[i]})
-                if plot.colors:
-                    if plot_type.__name__ is go.Scatter.__name__:
-                        kwargs |= ({'line': {'color': plot.colors[i]}})
-                    if plot_type.__name__ is go.Bar.__name__:
-                        kwargs |= ({'marker_color': plot.colors[i]})
-                if hasattr(plot, 'forced_width'):
-                    if plot.forced_width:
-                        kwargs |= ({'width': plot.forced_width})
-                # fill method for scatter plots
-                if hasattr(plot, 'fill_method'):
-                    if plot.fill_method:
-                        kwargs |= ({'fill': plot.fill_method[i]})
-
-                traces.append(plot_type(**kwargs))
+                traces.append(plot_type(**_trace_kwargs(plot, plot_type, i,
+                                                        allow_horizontal=False)))
 
             fig.add_traces(traces,
                            rows=row_id,
@@ -466,16 +793,20 @@ class MultiRowPlot:
             update_args |= force_show_x_axis_args
 
         fig.update_layout(**update_args)
+        for plot in self.plots:
+            _apply_bar_layout(fig, plot)
 
         if show_fig:
             fig.show()
 
-        return fig.to_html(include_plotlyjs=include_plotlyjs)
+        return fig.to_html(include_plotlyjs=include_plotlyjs,
+                           full_html=full_html)
 
     def _return_html_plot_with_hoversubplots(self,
                                              plot_type: type(go.Scatter) | type(go.Bar),
                                              show_fig: bool = False,
-                                             include_plotlyjs: bool = False):
+                                             include_plotlyjs: bool = False,
+                                             full_html: bool = True):
         # NOTE for future self: make_subplots() would have worked better in this case
         # BUT as of Apr25 the hoversubplots feature only works via the go.Figure() plot creation method
 
@@ -560,31 +891,13 @@ class MultiRowPlot:
         # create the initial plots
         for row_id, plot in enumerate(self.plots, 1):
             for i in range(len(plot.x_axis)):
-                kwargs = {
-                    'x': plot.x_axis[i],
-                    'y': plot.y_axis[i],
+                kwargs = _trace_kwargs(plot, plot_type, i, allow_horizontal=False)
+                kwargs |= {
                     'xaxis': 'x', # ALL traces go to the main axis for sync
                     'yaxis': f'y{row_id}' if row_id > 1 else 'y',
                     'showlegend': self.showlegend
                 }
-                if plot.name:
-                    kwargs |= ({'name': plot.name[i]})
-
-                if plot.colors:
-                    if plot_type.__name__ is go.Scatter.__name__:
-                        kwargs |= ({'line': {'color': plot.colors[i]}})
-                    if plot_type.__name__ is go.Bar.__name__:
-                        kwargs |= ({'marker_color': plot.colors[i]})
-                if hasattr(plot, 'forced_width'):
-                    if plot.forced_width:
-                        kwargs |= ({'width': plot.forced_width})
-                # fill method for scatter plots
-                if hasattr(plot, 'fill_method'):
-                    if plot.fill_method:
-                        kwargs |= ({'fill': plot.fill_method[i]})
-
                 subplot = plot_type(**kwargs)
-
                 subplots_data.append(subplot)
 
         # Ghost Trace Injection for Upper Subplots
@@ -777,25 +1090,33 @@ class MultiRowPlot:
         #         annotations=annotations
         #     )
 
+        for plot in self.plots:
+            _apply_bar_layout(fig, plot)
+
         if show_fig:
             fig.show()
 
-        return fig.to_html(include_plotlyjs=include_plotlyjs)
+        return fig.to_html(include_plotlyjs=include_plotlyjs,
+                           full_html=full_html)
 
     def return_html_ScatterPlot(self,
                                 show_fig: bool = False,
                                 include_plotlyjs: bool = False,
-                                use_hoversubplots: bool = False):
+                                use_hoversubplots: bool = False,
+                                full_html: bool = True):
         return self._return_html_plot(plot_type=go.Scatter,
                                       show_fig=show_fig,
                                       include_plotlyjs=include_plotlyjs,
-                                      use_hoversubplots=use_hoversubplots)
+                                      use_hoversubplots=use_hoversubplots,
+                                      full_html=full_html)
 
     def return_html_BarPlot(self,
                             show_fig: bool = False,
                             include_plotlyjs: bool = False,
-                            use_hoversubplots: bool = False):
+                            use_hoversubplots: bool = False,
+                            full_html: bool = True):
         return self._return_html_plot(plot_type=go.Bar,
                                       show_fig=show_fig,
                                       include_plotlyjs=include_plotlyjs,
-                                      use_hoversubplots=use_hoversubplots)
+                                      use_hoversubplots=use_hoversubplots,
+                                      full_html=full_html)
