@@ -1,5 +1,5 @@
 # ag95
-Repository for common code used in some of my other repos. Compatible with python 3.13.x
+Repository for common code used in some of my other repos. Compatible with python 3.15.x
 
 Currently ag95 has the following modules and utilities.:
 
