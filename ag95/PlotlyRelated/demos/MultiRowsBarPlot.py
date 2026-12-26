@@ -1,54 +1,84 @@
-from datetime import (datetime,
-                      timedelta)
-from ag95 import (BarPlotDef,
-                  MultiRowPlot)
+"""Manual-review page for MultiRowPlot.return_html_BarPlot."""
 
-def suite_of_tests(use_hoversubplots):
+from datetime import datetime, timedelta
+from pathlib import Path
 
-    # TEST MultiRowsBarPlot
-    # [single_line]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1,2,3,4,5]],
-                                   y_axis=[[2,2,2,3,4]])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+from ag95 import BarPlotDef, MultiRowPlot
 
-    # TEST MultiRowsBarPlot
-    # [single_line,
-    # single_line]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1,2,3,4,5]],
+if __package__:
+    from ._page import DemoCase, DemoSection, render_demo_page
+else:
+    from _page import DemoCase, DemoSection, render_demo_page
+
+
+def _case(name: str,
+          what_to_inspect: tuple[str, ...],
+          plot: MultiRowPlot,
+          *,
+          use_hoversubplots: bool) -> DemoCase:
+    return DemoCase(
+        name=name,
+        what_to_inspect=what_to_inspect,
+        figure_html=plot.return_html_BarPlot(show_fig=False,
+                                              full_html=False,
+                                              use_hoversubplots=use_hoversubplots),
+    )
+
+
+def _sections() -> tuple[DemoSection, ...]:
+    return (
+        DemoSection(
+            title='Multi Rows Bar Plot – use_hoversubplots=False',
+            subtitle=[
+                'Standard shared-xaxes subplots: hovering highlights the hovered subplot.',
+                'One graph per row, all cases visible at once; verify each against "What to inspect".',
+            ],
+            cases=_cases(use_hoversubplots=False),
+        ),
+        DemoSection(
+            title='Multi Rows Bar Plot – use_hoversubplots=True',
+            subtitle=[
+                'hoversubplots="axis": hovering one subplot shows values across all subplots.',
+                'One graph per row, all cases visible at once; verify each against "What to inspect".',
+            ],
+            cases=_cases(use_hoversubplots=True),
+        ),
+    )
+
+
+def _cases(use_hoversubplots: bool) -> tuple[DemoCase, ...]:
+    return (
+    _case('[single_line]',
+          (          'Single subplot containing one unnamed bar series (x=1..5, y=2,2,2,3,4).',
+          'Default legend entry "trace 0" for the unnamed series; x axis ticks are visible at the bottom.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1,2,3,4,5]],
+                                   y_axis=[[2,2,2,3,4]])]),
+          use_hoversubplots=use_hoversubplots),  # 1
+
+    _case('[single_line, single_line]',
+          (          'Two identical single-series bar subplots stacked vertically.',
+          'Both subplots should have equal height and share the x axis.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1,2,3,4,5]],
                                    y_axis=[[2,2,2,3,4]]),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
-                                   y_axis=[[2, 2, 2, 3, 4]])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line,'
-          f'\n single_line];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                   y_axis=[[2, 2, 2, 3, 4]])]),
+          use_hoversubplots=use_hoversubplots),  # 2
 
-    # TEST MultiRowsBarPlot
-    # [single_line,
-    # single_line,
-    # single_line]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line, single_line, single_line]',
+          (          'Three identical single-series bar subplots stacked vertically.',
+          'Check vertical spacing and that all three subplots are visible at once.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                    y_axis=[[2, 2, 2, 3, 4]]),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                    y_axis=[[2, 2, 2, 3, 4]]),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
-                                   y_axis=[[2, 2, 2, 3, 4]])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line,'
-          f'\n single_line,'
-          f'\n single_line];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                   y_axis=[[2, 2, 2, 3, 4]])]),
+          use_hoversubplots=use_hoversubplots),  # 3
 
-    # TEST MultiRowsBarPlot
-    # [single_line,
-    # double_line,
-    # triple_line]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line, double_line, triple_line]',
+          (          'Row 1 has 1 series (2,2,2,3,4), row 2 adds a second (3,3,3,4,5), row 3 adds a third (4,4,4,5,6).',
+          'Bar groups per row should match the number of series; check spacing between groups.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4]]),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5],
                                                [1, 2, 3, 4, 5]],
@@ -59,19 +89,13 @@ def suite_of_tests(use_hoversubplots):
                                                [1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4],
                                                [3, 3, 3, 4, 5],
-                                               [4, 4, 4, 5, 6]])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line,'
-          f'\n double_line,'
-          f'\n triple_line];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                               [4, 4, 4, 5, 6]])]),
+          use_hoversubplots=use_hoversubplots),  # 4
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names,
-    # double_line & names,
-    # triple_line & names]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line & names, double_line & names, triple_line & names]',
+          (          'Same 1/2/3-series layout with explicit names my_first_plot_first_line, my_second_plot_first_line/second_line and my_third_plot_first_line/second_line/third_line.',
+          'Legend should show all six full names; hover should not truncate trace names.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4]],
                                        name=['my_first_plot_first_line']),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5],
@@ -88,19 +112,13 @@ def suite_of_tests(use_hoversubplots):
                                                [4, 4, 4, 5, 6]],
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
-                                             'my_third_plot_third_line'])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names,'
-          f'\n double_line & names,'
-          f'\n triple_line & names];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                             'my_third_plot_third_line'])]),
+          use_hoversubplots=use_hoversubplots),  # 5
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names & hrects,
-    # double_line & names,
-    # triple_line & names & hrects]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line & names & hrects, double_line & names, triple_line & names & hrects]',
+          (          'Horizontal bands on rows 1 and 3 only: translucent green y=3..4 (opacity 0.2) and strong red y=4..5 (opacity 0.8); middle row has none.',
+          'Bands should align to the y scale of their own subplot and sit behind the bars.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4]],
                                        name=['my_first_plot_first_line'],
                                        h_rects=[{'y0': 3,
@@ -133,19 +151,13 @@ def suite_of_tests(use_hoversubplots):
                                                 {'y0': 4,
                                                  'y1': 5,
                                                  'fillcolor': 'red',
-                                                 'opacity': 0.8}])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names & hrects,'
-          f'\n double_line & names,'
-          f'\n triple_line & names & hrects];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                                 'opacity': 0.8}])]),
+          use_hoversubplots=use_hoversubplots),  # 6
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names & vrects,
-    # double_line & names,
-    # triple_line & names & vrects]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line & names & vrects, double_line & names, triple_line & names & vrects]',
+          (          'Vertical bands on rows 1 and 3 only: translucent green x=3..4 (opacity 0.2) and strong red x=4..5 (opacity 0.8); middle row has none.',
+          'Bands should cover the full height of their subplot and align with x ticks.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4]],
                                        name=['my_first_plot_first_line'],
                                        v_rects=[{'x0': 3,
@@ -178,19 +190,13 @@ def suite_of_tests(use_hoversubplots):
                                                 {'x0': 4,
                                                  'x1': 5,
                                                  'fillcolor': 'red',
-                                                 'opacity': 0.8}])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names & vrects,'
-          f'\n double_line & names,'
-          f'\n triple_line & names & vrects];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                                 'opacity': 0.8}])]),
+          use_hoversubplots=use_hoversubplots),  # 7
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names,
-    # double_line & names & forced_y_limits,
-    # triple_line & names & forced_y_limits]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line & names, double_line & names & forced_y_limits, triple_line & names & forced_y_limits]',
+          (          'Rows 2 and 3 force y range [-1, 10] (visible negative space below 0); row 1 uses automatic y limits.',
+          'Verify tick labels on rows 2 and 3 include -1 and 10 while row 1 auto-scales.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                        y_axis=[[2, 2, 2, 3, 4]],
                                        name=['my_first_plot_first_line']),
                         BarPlotDef(x_axis=[[1, 2, 3, 4, 5],
@@ -209,19 +215,13 @@ def suite_of_tests(use_hoversubplots):
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
                                              'my_third_plot_third_line'],
-                                       forced_y_limits=[-1,10])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should seeMultiRowsBarPlot'
-          f'\n [single_line & names,'
-          f'\n double_line & names & forced_y_limits,'
-          f'\n triple_line & names & forced_y_limits];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                       forced_y_limits=[-1,10])]),
+          use_hoversubplots=use_hoversubplots),  # 8
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names,
-    # double_line & names,
-    # triple_line & names]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
+    _case('[single_line & names, double_line & names, triple_line & names] (datetime x)',
+          (          'All three rows use datetime x values (now - 10..7 minutes) with date/time ticks.',
+          'Sorted time order and shared date x axis should be visible across rows.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
                                                 datetime.now()-timedelta(minutes=9),
                                                 datetime.now()-timedelta(minutes=8),
                                                 datetime.now()-timedelta(minutes=7)]],
@@ -256,19 +256,13 @@ def suite_of_tests(use_hoversubplots):
                                                [4, 4, 4, 5, 6]],
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
-                                             'my_third_plot_third_line'])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names,'
-          f'\n double_line & names,'
-          f'\n triple_line & names];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                             'my_third_plot_third_line'])]),
+          use_hoversubplots=use_hoversubplots),  # 9
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names & force_show_until_current_datetime,
-    # double_line & names & force_show_until_current_datetime,
-    # triple_line & names]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
+    _case('[single_line & names & force_show_until_current_datetime, double_line & names & force_show_until_current_datetime, triple_line & names]',
+          ('force_show_until_current_datetime on rows 1 and 2 sets the datetime x range up to now, shared across all subplots.',
+           'Check the right edge is now with empty space after the last bars.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
                                                 datetime.now()-timedelta(minutes=9),
                                                 datetime.now()-timedelta(minutes=8),
                                                 datetime.now()-timedelta(minutes=7)]],
@@ -305,19 +299,13 @@ def suite_of_tests(use_hoversubplots):
                                                [4, 4, 4, 5, 6]],
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
-                                             'my_third_plot_third_line'])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names & force_show_until_current_datetime,'
-          f'\n double_line & names & force_show_until_current_datetime,'
-          f'\n triple_line & names];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                             'my_third_plot_third_line'])]),
+          use_hoversubplots=use_hoversubplots),  # 10
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime,
-    # double_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime,
-    # triple_line & names]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
+    _case('[single_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime, double_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime, triple_line & names]',
+          ('Grey vertical band from the newest datapoint to now on rows 1 and 2 (row 3 has none); x axis range is set to now.',
+           'Grey band should highlight missing data from the last bar to now.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
                                                 datetime.now()-timedelta(minutes=9),
                                                 datetime.now()-timedelta(minutes=8),
                                                 datetime.now()-timedelta(minutes=7)]],
@@ -356,18 +344,13 @@ def suite_of_tests(use_hoversubplots):
                                                [4, 4, 4, 5, 6]],
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
-                                             'my_third_plot_third_line'])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot [single_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime,'
-          f'\n double_line & names & force_show_until_current_datetime & grey_out_missing_data_until_current_datetime,'
-          f'\n triple_line & names];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                             'my_third_plot_third_line'])]),
+          use_hoversubplots=use_hoversubplots),  # 11
 
-    # TEST MultiRowsBarPlot
-    # [single_line & names & forced_width,
-    # double_line & names & forced_width,
-    # triple_line & names]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
+    _case('[single_line & names & forced_width, double_line & names & forced_width, triple_line & names]',
+          (          'Rows 1 and 2 use datetime x values with forced_width=500 (wide bars); row 3 uses normal bar widths.',
+          'Compare bar widths between the first two rows and the third row.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[datetime.now()-timedelta(minutes=10),
                                                 datetime.now()-timedelta(minutes=9),
                                                 datetime.now()-timedelta(minutes=8),
                                                 datetime.now()-timedelta(minutes=7)]],
@@ -404,20 +387,13 @@ def suite_of_tests(use_hoversubplots):
                                                [4, 4, 4, 5, 6]],
                                        name=['my_third_plot_first_line',
                                              'my_third_plot_second_line',
-                                             'my_third_plot_third_line'])]).return_html_BarPlot(show_fig=True,
-                                                                               use_hoversubplots=use_hoversubplots)
-    input(f'You should see'
-          f'\n [single_line & names & forced_width,'
-          f'\n double_line & names & forced_width,'
-          f'\n triple_line & names];'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                             'my_third_plot_third_line'])]),
+          use_hoversubplots=use_hoversubplots),  # 12
 
-
-    # TEST MultiRowsBarPlot
-    # [single_line & names & x_annotations,
-    # double_line & names,
-    # triple_line & names & x_annotations]
-    MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+    _case('[single_line & names & x_annotations, double_line & names, triple_line & names & x_annotations]',
+          (          'Red dashed vertical line with "Limit A" at x=3.5 on row 1 and "Limit B" at x=4.5 on row 3; row 2 has no annotation.',
+          'NOTE from the manual test: annotation text should be at the TOP of the subplot.'),
+              MultiRowPlot(plots=[BarPlotDef(x_axis=[[1, 2, 3, 4, 5]],
                                    y_axis=[[2, 2, 2, 3, 4]],
                                    name=['my_first_plot_first_line'],
                                    x_annotations=[[3.5, "Limit A"]]),
@@ -436,20 +412,17 @@ def suite_of_tests(use_hoversubplots):
                                    name=['my_third_plot_first_line',
                                          'my_third_plot_second_line',
                                          'my_third_plot_third_line'],
-                                   x_annotations=[[4.5, "Limit B"]])]).return_html_BarPlot(show_fig=True,
-                                                                                           use_hoversubplots=use_hoversubplots)
-    input(f'You should see MultiRowsBarPlot'
-          f'\n [single_line & names & x_annotations,'
-          f'\n double_line & names,'
-          f'\n triple_line & names & x_annotations];'
-          f'\n NOTE: Text should be at the TOP of the subplot.'
-          f'\n press any key to continue, if the manual test is passed (with use_hoversubplots set to {use_hoversubplots}).')
+                                   x_annotations=[[4.5, "Limit B"]])]),
+          use_hoversubplots=use_hoversubplots),  # 13
+    )
+
+
+def main(open_browser: bool = True) -> Path:
+    return render_demo_page(page_title='Multi Rows Bar Plot – review',
+                            output_filename='MultiRowsBarPlot.html',
+                            sections=_sections(),
+                            open_browser=open_browser)
 
 
 if __name__ == '__main__':
-    print('No automatic tests implemented so far; Please check the expected behavior manually.')
-
-    suite_of_tests(use_hoversubplots=False)
-    suite_of_tests(use_hoversubplots=True)
-
-    print('All tests are PASSED !')
+    main()
