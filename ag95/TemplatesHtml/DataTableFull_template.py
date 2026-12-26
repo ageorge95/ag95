@@ -1,8 +1,8 @@
 from django.conf import settings
 from django import setup
 from django import template
-from ag95.PlotlyRelated.PlotlyRelatedBase import (SinglePlot,
-                                                  ScatterPlotDef)
+from ag95.PlotlyRelated.core import (SinglePlot,
+                                     ScatterPlotDef)
 
 settings.configure(TEMPLATES=[
     {
@@ -18,7 +18,7 @@ if __name__ == '__main__':
         t = template.Template(html_template.read())
 
     c = template.Context({
-        'report_title':'My WebPage Title',
+        'page_title':'My WebPage Title',
         'tables':[{'table_id': 'ID_0',
                    'table_title': 'My Table 0',
                    'headers': ['header_1', 'header_2', 'header_3'],
