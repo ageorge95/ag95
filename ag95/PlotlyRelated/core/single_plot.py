@@ -91,7 +91,6 @@ class SinglePlot:
 
         fig.update_layout(**update_args)
 
-        _apply_shared_layout(fig, self.plot, default_hovermode='x')
         if plot_type.__name__ == go.Bar.__name__:
             _apply_bar_layout(fig, self.plot)
             if getattr(self.plot, 'reverse_categories', False):
