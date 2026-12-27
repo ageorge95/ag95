@@ -145,6 +145,17 @@ _CASES = (
                                  'my_plot_line_2'],
                            x_annotations=[[3.5, 'Threshold X'],
                                           [4.5, 'Threshold Y']])),
+    _case('double_line & name & axis titles',
+          ('Two named histograms with x_title="Value" and y_title="Count".',
+           'Both axis titles should appear alongside the tick labels without clipping.'),
+          HistogramPlotDef(x_axis=[[1, 2, 3, 4, 5],
+                                   [1, 2, 3, 4, 5]],
+                           y_axis=[[2, 2, 2, 3, 4],
+                                   [3, 3, 3, 4, 5]],
+                           name=['my_plot_line_1',
+                                 'my_plot_line_2'],
+                           x_title='Value',
+                           y_title='Count')),
 )
 
 _SECTION = DemoSection(

@@ -176,6 +176,17 @@ _CASES = (
                          y_axis=[[7]],
                          name=['single_point'],
                          mode='lines')),
+    _case('double_line & name & axis titles',
+          ('Two named lines with x_title="Time (min)" and y_title="Value".',
+           'Both axis titles should appear alongside the tick labels without clipping.'),
+          ScatterPlotDef(x_axis=[[1, 2, 3, 4, 5],
+                                 [1, 2, 3, 4, 5]],
+                         y_axis=[[2, 2, 2, 3, 4],
+                                 [3, 3, 3, 4, 5]],
+                         name=['my_plot_line_1',
+                               'my_plot_line_2'],
+                         x_title='Time (min)',
+                         y_title='Value')),
 )
 
 _SECTION = DemoSection(

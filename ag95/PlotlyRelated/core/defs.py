@@ -23,7 +23,9 @@ class ScatterPlotDef:
                  x_range: List = None,
                  empty_text: str = None,
                  showlegend: bool = None,
-                 mode: List[str] | str = None):
+                 mode: List[str] | str = None,
+                 y_title: str = '',
+                 x_title: str = ''):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -44,6 +46,8 @@ class ScatterPlotDef:
         self.empty_text = empty_text
         self.showlegend = showlegend
         self.mode = mode
+        self.y_title = y_title
+        self.x_title = x_title
 
         self.now = datetime.now()
 
@@ -75,7 +79,9 @@ class BarPlotDef:
                  text: List[List] = None,
                  textposition: str = 'auto',
                  customdata: List[List] = None,
-                 hovertemplate: List[str] | str = None):
+                 hovertemplate: List[str] | str = None,
+                 y_title: str = '',
+                 x_title: str = ''):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -104,6 +110,8 @@ class BarPlotDef:
         self.textposition = textposition
         self.customdata = customdata
         self.hovertemplate = hovertemplate
+        self.y_title = y_title
+        self.x_title = x_title
 
         self.now = datetime.now()
 
@@ -126,7 +134,9 @@ class HistogramPlotDef:
                  hovermode: str = None,
                  x_range: List = None,
                  empty_text: str = None,
-                 showlegend: bool = None):
+                 showlegend: bool = None,
+                 y_title: str = '',
+                 x_title: str = ''):
 
         self.x_axis = x_axis
         self.y_axis = y_axis
@@ -146,6 +156,8 @@ class HistogramPlotDef:
         self.x_range = x_range
         self.empty_text = empty_text
         self.showlegend = showlegend
+        self.y_title = y_title
+        self.x_title = x_title
 
         self.now = datetime.now()
 
@@ -205,7 +217,9 @@ class GanttPlotDef:
                  hovermode: str = None,
                  x_range: List = None,
                  empty_text: str = None,
-                 showlegend: bool = None):
+                 showlegend: bool = None,
+                 y_title: str = '',
+                 x_title: str = ''):
         self.lanes = lanes or []
         self.segments = segments or []
         self.state_colors = state_colors
@@ -216,3 +230,5 @@ class GanttPlotDef:
         self.x_range = x_range
         self.empty_text = empty_text
         self.showlegend = showlegend
+        self.y_title = y_title
+        self.x_title = x_title

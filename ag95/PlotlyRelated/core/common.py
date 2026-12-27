@@ -92,6 +92,12 @@ def _apply_shared_layout(fig,
     elif names and any(names):
         # Plotly hides the legend for single-trace figures by default
         layout['showlegend'] = True
+    y_title = getattr(plot, 'y_title', None)
+    if y_title:
+        layout['yaxis_title'] = y_title
+    x_title = getattr(plot, 'x_title', None)
+    if x_title:
+        layout['xaxis_title'] = x_title
     fig.update_layout(**layout)
 
     x_range = getattr(plot, 'x_range', None)

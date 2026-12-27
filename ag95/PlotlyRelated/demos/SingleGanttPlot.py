@@ -115,6 +115,16 @@ def _cases() -> tuple[DemoCase, ...]:
                'The graph must render inline without a nested <html> document; the console '
                'prints the fragment length and whether it contains <html>.'),
               fragment_plot),
+        _case('axis titles',
+              ('Multi-lane timeline with x_title="Time" and y_title="Batch / State".',
+               'Both axis titles should appear alongside the datetime x ticks and lane names.'),
+              GanttPlotDef(lanes=lanes,
+                           segments=segments,
+                           state_colors=dict(_RUN_STATES),
+                           x_range=x_range,
+                           title='Gantt [axis titles]',
+                           x_title='Time',
+                           y_title='Batch / State')),
     )
 
 

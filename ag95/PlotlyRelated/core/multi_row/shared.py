@@ -1,5 +1,10 @@
 from ..common import _datetime_range_and_grey
 
+def _bottom_x_title(plots):
+    """Return the x_title of the bottom-most row that defines one (shared x axis)."""
+    return next((getattr(plot, 'x_title', '') for plot in reversed(plots)
+                 if getattr(plot, 'x_title', '')), '')
+
 def _add_rects(fig,
                plot,
                row_id: int,

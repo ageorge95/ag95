@@ -6,7 +6,8 @@ from ..common import (_apply_bar_layout,
                       _trace_kwargs)
 from .shared import (_add_rects,
                      _add_x_annotations,
-                     _apply_datetime_constraints)
+                     _apply_datetime_constraints,
+                     _bottom_x_title)
 
 def _return_html_plot_without_hoversubplots(self,
                                             plot_type: type(go.Scatter) | type(go.Bar),
@@ -62,6 +63,18 @@ def _return_html_plot_without_hoversubplots(self,
                                     row_id,
                                     {'row': row_id, 'col': 1})
 
+        y_title = getattr(plot, 'y_title', '')
+        if y_title:
+            fig.update_yaxes(title_text=y_title,
+                             row=row_id,
+                             col=1)
+
+    bottom_x_title = _bottom_x_title(self.plots)
+    if bottom_x_title:
+        fig.update_xaxes(title_text=bottom_x_title,
+                         row=len(self.plots),
+                         col=1)
+
     update_args = {'title_text': self.title,
                    'showlegend': self.showlegend}
 
@@ -75,9 +88,12 @@ def _return_html_plot_without_hoversubplots(self,
     # update data on hover by default
     update_args |= {'hovermode': 'x'}
 
-    # remove the excessive white margins
-    update_args |= {'margin': dict(l=0, r=0, t=50, b=25)} if not self.title\
-        else {'margin': dict(l=0, r=0, t=50, b=25)}
+    # remove the excessive white margins, leaving room for axis titles when present
+    has_y_title = any(getattr(plot, 'y_title', '') for plot in self.plots)
+    update_args |= {'margin': dict(l=60 if has_y_title else 0,
+                                   r=0,
+                                   t=50,
+                                   b=50 if bottom_x_title else 25)}
 
     # fully show the trace name by default
     update_args |= {'hoverlabel_namelength': -1}

@@ -5,7 +5,8 @@ from ..common import (_apply_bar_layout,
                       _trace_kwargs)
 from .shared import (_add_rects,
                      _add_x_annotations,
-                     _apply_datetime_constraints)
+                     _apply_datetime_constraints,
+                     _bottom_x_title)
 
 def _return_html_plot_with_hoversubplots(self,
                                          plot_type: type(go.Scatter) | type(go.Bar),
@@ -42,13 +43,19 @@ def _return_html_plot_with_hoversubplots(self,
         hovermode="x", # update data on hover by default
     )
 
+    bottom_x_title = _bottom_x_title(self.plots)
+
     # Set domains for each y-axis
     for row_id in range(1, total_plots + 1):
         yaxis_name = f'yaxis{row_id}' if row_id > 1 else 'yaxis'
-        layout[yaxis_name] = dict(
+        yaxis_layout = dict(
             domain=domains[row_id - 1],
             showticklabels=True
         )
+        y_title = getattr(self.plots[row_id - 1], 'y_title', '')
+        if y_title:
+            yaxis_layout['title'] = dict(text=y_title)
+        layout[yaxis_name] = yaxis_layout
 
         # Shared Data Axis Logic:
         # The Main Axis 'xaxis' is used for ALL data traces to ensure perfect hover synchronization.
@@ -57,11 +64,14 @@ def _return_html_plot_with_hoversubplots(self,
 
         # Bottom Plot (Row N) -> Uses the Main Axis 'xaxis'
         if row_id == total_plots:
-             layout['xaxis'] = dict(
+             xaxis_layout = dict(
                 anchor=yaxis_name.replace('axis', ''), # anchor to yN
                 showticklabels=True,
                 side='bottom'
              )
+             if bottom_x_title:
+                 xaxis_layout['title'] = dict(text=bottom_x_title)
+             layout['xaxis'] = xaxis_layout
         else:
              # Upper Plots -> Use Phantom Axes (xaxis2, xaxis3...) just for visuals
              # We use sequential IDs based on row (row 1 -> xaxis2, row 2 -> xaxis3... to avoid collision with main 'xaxis')
@@ -82,11 +92,13 @@ def _return_html_plot_with_hoversubplots(self,
     if self.height:
         layout |= dict(height=self.height)
 
-    # Use the same margin calculation as in _return_html_plot_without_hoversubplots
-    if not self.title:
-        layout |= {'margin': dict(l=0, r=0, t=25, b=25)}
-    else:
-        layout |= {'margin': dict(l=0, r=0, t=42, b=25)}
+    # Use the same margin calculation as in _return_html_plot_without_hoversubplots,
+    # leaving room for axis titles when present
+    has_y_title = any(getattr(plot, 'y_title', '') for plot in self.plots)
+    layout |= {'margin': dict(l=60 if has_y_title else 0,
+                              r=0,
+                              t=42 if self.title else 25,
+                              b=50 if bottom_x_title else 25)}
 
     # #############################################
     # ########## Pre figure creation logic ########

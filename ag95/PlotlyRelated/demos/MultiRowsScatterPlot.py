@@ -416,6 +416,23 @@ def _cases(use_hoversubplots: bool) -> tuple[DemoCase, ...]:
                                        name=['my_first_plot_first_line'],
                                        x_annotations=[[datetime.now()-timedelta(minutes=8.5), "Time Annotation"]])]),
           use_hoversubplots=use_hoversubplots),  # 16
+
+    _case('[single_line & axis titles, single_line & axis titles, single_line & axis titles]',
+          (          'Three rows with distinct y titles ("Row 1", "Row 2", "Row 3") and '
+                    'x_title="Time (min)" on the bottom row (shared x axis).',
+          'Each subplot should show its own y-axis title; "Time (min)" should appear '
+          'once under the shared/bottom x axis without clipping.'),
+              MultiRowPlot(plots=[ScatterPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+                                        y_axis=[[2, 2, 2, 3, 4]],
+                                        y_title='Row 1'),
+                         ScatterPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+                                        y_axis=[[3, 3, 3, 4, 5]],
+                                        y_title='Row 2'),
+                         ScatterPlotDef(x_axis=[[1, 2, 3, 4, 5]],
+                                        y_axis=[[4, 4, 4, 5, 6]],
+                                        y_title='Row 3',
+                                        x_title='Time (min)')]),
+          use_hoversubplots=use_hoversubplots),  # 17
     )
 
 

@@ -174,10 +174,6 @@ class SinglePlot:
             any(v is not None and v != 0 for v in series) for series in plot.values
         )
         fig = go.Figure(layout={'title_text': plot.title})
-        if plot.y_title:
-            fig.update_layout(yaxis_title=plot.y_title)
-        if plot.x_title:
-            fig.update_layout(xaxis_title=plot.x_title)
         if not has_data:
             return self._return_html_from_figure(fig,
                                                  default_hovermode='closest',
