@@ -64,10 +64,13 @@ def _return_html_plot_without_hoversubplots(self,
                                     {'row': row_id, 'col': 1})
 
         y_title = getattr(plot, 'y_title', '')
-        if y_title:
-            fig.update_yaxes(title_text=y_title,
-                             row=row_id,
-                             col=1)
+        fig.update_yaxes(title_text=y_title,
+                         automargin=True,
+                         row=row_id,
+                         col=1)
+        fig.update_xaxes(automargin=True,
+                         row=row_id,
+                         col=1)
 
     bottom_x_title = _bottom_x_title(self.plots)
     if bottom_x_title:
@@ -88,12 +91,8 @@ def _return_html_plot_without_hoversubplots(self,
     # update data on hover by default
     update_args |= {'hovermode': 'x'}
 
-    # remove the excessive white margins, leaving room for axis titles when present
-    has_y_title = any(getattr(plot, 'y_title', '') for plot in self.plots)
-    update_args |= {'margin': dict(l=60 if has_y_title else 0,
-                                   r=0,
-                                   t=50,
-                                   b=50 if bottom_x_title else 25)}
+    # remove the excessive white margins; automargin grows them only when needed
+    update_args |= {'margin': dict(l=0, r=0, t=50, b=25)}
 
     # fully show the trace name by default
     update_args |= {'hoverlabel_namelength': -1}

@@ -100,6 +100,11 @@ def _apply_shared_layout(fig,
         layout['xaxis_title'] = x_title
     fig.update_layout(**layout)
 
+    # Keep the small explicit margins as the minimum and let Plotly grow them
+    # only when tick labels / axis titles need more room.
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+
     x_range = getattr(plot, 'x_range', None)
     if x_range:
         if isinstance(x_range[0], datetime):

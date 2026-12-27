@@ -50,7 +50,8 @@ def _return_html_plot_with_hoversubplots(self,
         yaxis_name = f'yaxis{row_id}' if row_id > 1 else 'yaxis'
         yaxis_layout = dict(
             domain=domains[row_id - 1],
-            showticklabels=True
+            showticklabels=True,
+            automargin=True
         )
         y_title = getattr(self.plots[row_id - 1], 'y_title', '')
         if y_title:
@@ -67,7 +68,8 @@ def _return_html_plot_with_hoversubplots(self,
              xaxis_layout = dict(
                 anchor=yaxis_name.replace('axis', ''), # anchor to yN
                 showticklabels=True,
-                side='bottom'
+                side='bottom',
+                automargin=True
              )
              if bottom_x_title:
                  xaxis_layout['title'] = dict(text=bottom_x_title)
@@ -85,20 +87,20 @@ def _return_html_plot_with_hoversubplots(self,
                 showticklabels=True,
                 matches='x', # link range/zoom to main axis
                 side='bottom',
-                overlaying='x' # CRITICAL: Overlay on main axis to allow visibility without claiming domain
+                overlaying='x', # CRITICAL: Overlay on main axis to allow visibility without claiming domain
+                automargin=True
              )
 
     # update the height if requested
     if self.height:
         layout |= dict(height=self.height)
 
-    # Use the same margin calculation as in _return_html_plot_without_hoversubplots,
-    # leaving room for axis titles when present
-    has_y_title = any(getattr(plot, 'y_title', '') for plot in self.plots)
-    layout |= {'margin': dict(l=60 if has_y_title else 0,
+    # Use the same margin calculation as in _return_html_plot_without_hoversubplots;
+    # automargin grows them only when needed
+    layout |= {'margin': dict(l=0,
                               r=0,
                               t=42 if self.title else 25,
-                              b=50 if bottom_x_title else 25)}
+                              b=25)}
 
     # #############################################
     # ########## Pre figure creation logic ########
