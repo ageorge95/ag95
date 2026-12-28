@@ -50,8 +50,8 @@
 
         {% if table.column_widths %}
           {% for width in table.column_widths %}
-        table#{{table.table_id}}.dataTable th:nth-child({{forloop.counter|stringformat:"s"}}),
-        table#{{table.table_id}}.dataTable td:nth-child({{forloop.counter|stringformat:"s"}}) {
+        table#{{table.table_id}}.dataTable th:nth-child({{forloop.counter}}),
+        table#{{table.table_id}}.dataTable td:nth-child({{forloop.counter}}) {
           width: {{width}};
         }
           {% endfor %}
