@@ -1,0 +1,178 @@
+name: Check frontend CDN library updates
+
+# Keeps the CDN-pinned frontend libraries in
+# ag95/TemplatesHtml/DataTableFull_template.html up to date via a single
+# bot-owned branch + pull request. Logic lives in
+# .github/scripts/update_frontend_libs.py (stdlib only).
+
+on:
+  schedule:
+    # Daily at 06:00 UTC. The every-three-days cadence is enforced by the
+    # epoch-day guard in the first step. Do NOT replace this with a day-of-month
+    # cron like "0 6 */3 * *": that shortcut resets at month boundaries and
+    # does not give a steady 3-day interval.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    # Manual runs bypass the 3-day guard.
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Never let a scheduled and a manual run (or two scheduled runs) push the
+# automation branch at the same time. Queued runs wait rather than interrupt
+# an in-flight push.
+concurrency:
+  group: frontend-lib-updates
+  cancel-in-progress: false
+
+env:
+  BRANCH_NAME: automation/frontend-lib-updates
+  TEMPLATE_PATH: ag95/TemplatesHtml/DataTableFull_template.html
+
+jobs:
+  update-frontend-libs:
+    name: Detect CDN version bumps and manage the automation PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Guard - run only every 3 days (UTC epoch day modulo 3); manual dispatch bypasses
+        id: cadence
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "${GITHUB_OUTPUT}"
+            echo "Manual workflow_dispatch: bypassing the 3-day schedule guard."
+            exit 0
+          fi
+
+          # floor(epoch_seconds / 86400) is the number of UTC days since
+          # 1970-01-01. Bash integer division truncates toward zero, which is
+          # floor for these positive values.
+          epoch_day=$(( $(date -u +%s) / 86400 ))
+          if [ $(( epoch_day % 3 )) -eq 0 ]; then
+            echo "should_run=true" >> "${GITHUB_OUTPUT}"
+            echo "Epoch day ${epoch_day} is divisible by 3: running."
+          else
+            echo "should_run=false" >> "${GITHUB_OUTPUT}"
+            echo "Epoch day ${epoch_day} is not divisible by 3: skipping this daily run."
+          fi
+
+      - name: Checkout repository
+        if: steps.cadence.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+        with:
+          # Full history makes resetting the bot branch from the default
+          # branch straightforward.
+          fetch-depth: 0
+
+      - name: Resolve default branch, configure git and reset automation branch
+        if: steps.cadence.outputs.should_run == 'true'
+        id: branch
+        run: |
+          set -euo pipefail
+
+          # Resolve the repository default branch dynamically instead of
+          # assuming "main".
+          default_branch="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.default_branch')"
+          if [ -z "${default_branch}" ]; then
+            echo "::error::Could not determine the repository default branch via gh api."
+            exit 1
+          fi
+          echo "Default branch: ${default_branch}"
+          echo "DEFAULT_BRANCH=${default_branch}" >> "${GITHUB_ENV}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Fetch the default branch tip into a local remote-tracking ref and
+          # always reset the bot branch from it. This makes every run
+          # independent of previous bot commits and avoids conflicts.
+          git fetch origin "refs/heads/${default_branch}:refs/remotes/origin/${default_branch}"
+          git checkout -B "${BRANCH_NAME}" "origin/${default_branch}"
+
+      - name: Detect and apply frontend library updates
+        if: steps.cadence.outputs.should_run == 'true'
+        id: detect
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/update_frontend_libs.py \
+            --template "${TEMPLATE_PATH}" \
+            --body-file "${RUNNER_TEMP}/frontend-lib-pr-body.md" \
+            --github-output "${GITHUB_OUTPUT}"
+
+      - name: Commit and force-push automation branch
+        if: steps.cadence.outputs.should_run == 'true' && steps.detect.outputs.has_updates == 'true'
+        run: |
+          set -euo pipefail
+
+          # Commit only the managed template; the PR body lives in RUNNER_TEMP.
+          git add -- "${TEMPLATE_PATH}"
+          if git diff --cached --quiet; then
+            echo "::error::The updater reported has_updates=true but ${TEMPLATE_PATH} has no staged changes."
+            exit 1
+          fi
+
+          git commit \
+            -m "chore(frontend): bump pinned CDN library versions" \
+            -m "Detected and applied by .github/workflows/check-frontend-libs.yml"
+
+          # The bot branch is reset from the default branch on every run, so a
+          # force push is expected and safe (bot-owned branch only).
+          git push --force origin "HEAD:refs/heads/${BRANCH_NAME}"
+
+      - name: Create or update pull request
+        if: steps.cadence.outputs.should_run == 'true' && steps.detect.outputs.has_updates == 'true'
+        run: |
+          set -euo pipefail
+
+          pr_title="chore(frontend): update pinned CDN libraries (jQuery, DataTables, Plotly)"
+          body_file="${RUNNER_TEMP}/frontend-lib-pr-body.md"
+
+          existing_number="$(gh pr list \
+            --head "${BRANCH_NAME}" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')"
+
+          if [ -n "${existing_number}" ]; then
+            gh pr edit "${existing_number}" \
+              --title "${pr_title}" \
+              --body-file "${body_file}"
+            echo "Updated existing PR #${existing_number}."
+          else
+            gh pr create \
+              --base "${DEFAULT_BRANCH}" \
+              --head "${BRANCH_NAME}" \
+              --title "${pr_title}" \
+              --body-file "${body_file}"
+            echo "Created new PR for ${BRANCH_NAME}."
+          fi
+
+      - name: Close stale automation PR and delete branch when already up to date
+        if: steps.cadence.outputs.should_run == 'true' && steps.detect.outputs.has_updates == 'false'
+        run: |
+          set -euo pipefail
+
+          existing_number="$(gh pr list \
+            --head "${BRANCH_NAME}" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')"
+
+          if [ -n "${existing_number}" ]; then
+            # Close the PR without --delete-branch: branch removal is handled
+            # explicitly below so an already-deleted ref can never fail this.
+            gh pr close "${existing_number}" \
+              --comment "All frontend CDN libraries pinned in \`${TEMPLATE_PATH}\` are already at their latest versions as of this run. Closing this automation PR."
+            echo "Closed PR #${existing_number}."
+          else
+            echo "No open automation PR found for ${BRANCH_NAME}."
+          fi
+
+          # Delete the bot branch whether or not a PR existed. Tolerate the
+          # remote ref already being absent (e.g. deleted with a previous PR).
+          git push origin --delete "${BRANCH_NAME}" 2>/dev/null \
+            || echo "Remote branch ${BRANCH_NAME} is absent or already deleted."
