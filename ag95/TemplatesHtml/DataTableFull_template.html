@@ -1,15 +1,131 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
   <head>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.1.0/jquery.min.js"></script>
     <link href="https://cdn.datatables.net/3.1.8/css/dataTables.dataTables.min.css" rel="stylesheet">
     <script src="https://cdn.datatables.net/3.1.8/js/dataTables.min.js"></script>
     <script src="https://cdn.plot.ly/plotly-4.4.0.min.js"></script>
-    <meta charset=utf-8 />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{page_title}}</title>
-	<style>
+    <style>
+      :root { --border:#e3e6ea; --muted:#6b7280; --accent:#1565c0; }
+      * { box-sizing: border-box; }
+
+      body {
+        font: 14px/1.45 "Segoe UI", Arial, Helvetica, sans-serif;
+        margin: 0;
+        padding: 0;
+        color: #1f2937;
+        background-color: #f4f5f7;
+      }
+
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+
+      .subnav {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding: 8px 18px;
+        background: #ffffff;
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 3px rgba(0,0,0,.08);
+      }
+      .subnav a {
+        padding: 5px 11px;
+        border-radius: 14px;
+        background: #eef3fb;
+        color: #174a8b;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .subnav a:hover { background: #dbe8fb; text-decoration: none; }
+      .subnav a.active { background: var(--accent); color: #fff; }
+      .subnav a.active:hover { background: #0f4c91; }
+
+      main {
+        padding: 16px 18px 40px;
+        max-width: 1700px;
+        margin: 0 auto;
+      }
+
+      .page-head { margin: 2px 0 18px; }
+      .page-head h1 { margin: 0 0 6px; font-size: 24px; }
+      .meta { color: var(--muted); font-size: 13px; }
+      .page-rule {
+        border: 0;
+        border-top: 2px solid #d8dee8;
+        margin: 10px 0 0;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        margin: 10px 0 16px;
+      }
+      .cards.is-balanced {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card-row {
+        display: grid;
+        gap: 10px;
+        align-items: stretch;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.05);
+      }
+      .card .label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+      }
+      .card .value {
+        font-size: 21px;
+        font-weight: 700;
+        margin-top: 2px;
+        word-break: break-word;
+      }
+
+      .table-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin: 12px 0 18px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.05);
+      }
+      .chart-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin: 10px 0 14px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.05);
+        overflow-x: auto;
+      }
+      .table-card h3 { margin: 2px 0 8px; font-size: 16px; }
+      .table-subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 8px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+
       /* Center all text in DataTable cells */
       table.dataTable thead th,
       table.dataTable tbody td,
@@ -18,51 +134,45 @@
         vertical-align: middle !important;
       }
 
-      body {
-        font: 90%/1.45em "Helvetica Neue", HelveticaNeue, Verdana, Arial, Helvetica, sans-serif;
+      table.btcx-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      table.btcx-table thead th,
+      table.btcx-table tfoot th { background: #f7f9fc; }
+      table.btcx-table th,
+      table.btcx-table td {
+        border-bottom: 1px solid #edf0f4;
+        padding: 6px 8px;
+      }
+      table.dataTable tbody tr:hover { background-color: #fffbe6; }
+      table.dataTable tbody tr:hover > .sorting_1 { background-color: #fffbe6; }
+
+      details { max-width: 100%; }
+      details summary { cursor: pointer; color: #374151; }
+      details p {
+        word-wrap: break-word;
+        white-space: normal;
         margin: 0;
-        padding: 0;
-        color: #333;
-        background-color: #fff;
       }
 
-      details {
-	    max-width: 100%; /* The table cannot expand more than 100% to accommodate for the details text. */
-	  }
-	  details p {
-	  	word-wrap: break-word; /* Forces text to wrap to the next line */
-	  	white-space: normal; /* Prevents text from being in a single line */
-	  	margin: 0;
-	  }
+      .plotly-graph-div { max-width: 100%; }
+      .dataTables_wrapper { font-size: 13px; }
+      .dataTables_filter input,
+      .dataTables_length select { margin-left: 4px; }
 
-      {% for table in tables %}
-        table#{{table.table_id}}.dataTable tbody tr:hover {
-          background-color: #ffa;
-        }
+      .footer {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        padding: 18px;
+      }
 
-        table#{{table.table_id}}.dataTable tbody tr:hover {
-          background-color: #ffa;
-        }
-
-        table#{{table.table_id}}.dataTable tbody tr:hover > .sorting_1 {
-          background-color: #ffa;
-        }
-
-        {% if table.column_widths %}
-          {% for width in table.column_widths %}
-        table#{{table.table_id}}.dataTable th:nth-child({{forloop.counter}}),
-        table#{{table.table_id}}.dataTable td:nth-child({{forloop.counter}}) {
-          width: {{width}};
-        }
-          {% endfor %}
-        {% endif %}
-      {% endfor %}
-
-      .content {
-        padding: 0 18px;
-        display: none;
-        overflow: hidden;
-        background-color: #f1f1f1;
+      @media (max-width: 640px) {
+        main { padding: 12px 10px 30px; }
+        .subnav { padding: 8px 10px; }
+        .table-card { padding: 8px; }
       }
     </style>
   </head>
@@ -87,6 +197,51 @@
         });
       });
     }
+  }
+
+  // Lay out metric cards into balanced, full-width rows
+  function layoutMetricCards() {
+    document.querySelectorAll('.cards[data-metric-cards]').forEach(function (container) {
+      var cards = Array.prototype.slice.call(container.querySelectorAll('.metric-card'));
+      if (!cards.length) { return; }
+
+      var width = container.clientWidth;
+      if (!width) { return; }
+      if (container.classList.contains('is-balanced') &&
+          container.dataset.lastWidth === String(width)) {
+        return;
+      }
+
+      var gap = 10;
+      var minCardWidth = 170;
+      var maxCols = Math.max(1, Math.floor((width + gap) / (minCardWidth + gap)));
+      var rowCount = Math.ceil(cards.length / maxCols);
+      var cardsPerRow = Math.ceil(cards.length / rowCount);
+
+      container.dataset.lastWidth = String(width);
+      container.classList.add('is-balanced');
+      container.innerHTML = '';
+
+      for (var i = 0; i < cards.length; i += cardsPerRow) {
+        var row = document.createElement('div');
+        var rowCards = cards.slice(i, i + cardsPerRow);
+        row.className = 'card-row';
+        row.style.gridTemplateColumns = 'repeat(' + rowCards.length + ', minmax(0, 1fr))';
+        rowCards.forEach(function (card) { row.appendChild(card); });
+        container.appendChild(row);
+      }
+    });
+  }
+
+  var metricCardResizeFrame = null;
+  function scheduleMetricCardLayout() {
+    if (metricCardResizeFrame !== null) {
+      cancelAnimationFrame(metricCardResizeFrame);
+    }
+    metricCardResizeFrame = requestAnimationFrame(function () {
+      metricCardResizeFrame = null;
+      layoutMetricCards();
+    });
   }
 
   $(document).ready(function () {
@@ -172,20 +327,76 @@
       {% endfor %}
     })();
 
+    // Balanced metric-card rows, updated on resize
+    layoutMetricCards();
+    window.addEventListener('resize', scheduleMetricCardLayout);
+    if (window.ResizeObserver) {
+      document.querySelectorAll('.cards[data-metric-cards]').forEach(function (container) {
+        var lastWidth = 0;
+        var observer = new ResizeObserver(function (entries) {
+          var width = entries[0].contentRect.width;
+          if (Math.abs(width - lastWidth) > 0.5) {
+            lastWidth = width;
+            scheduleMetricCardLayout();
+          }
+        });
+        observer.observe(container);
+      });
+    }
   });
 </script>
 
+  {% if breadcrumbs %}
+  <nav class="subnav" aria-label="Page navigation">
+    {% for crumb in breadcrumbs %}
+      <a href="{{ crumb.href }}"{% if crumb.active %} class="active" aria-current="page"{% endif %}>{{ crumb.label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
 
-  {% for table in tables %}
+  <main>
+    <header class="page-head">
+      <h1>{{ page_title }}</h1>
+      {% if generated_at %}
+      <div class="meta">Page generated {{ generated_at }}</div>
+      <hr class="page-rule">
+      {% endif %}
+    </header>
 
-    <div class="container">
+    {% if metric_cards %}
+    <div class="cards" data-metric-cards>
+      {% for card in metric_cards %}
+      <div class="card metric-card">
+        <div class="label">{% if card.title %}{{ card.title }}{% else %}{{ card.label }}{% endif %}</div>
+        <div class="value">{{ card.value }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
-      <h1> {{table.table_title}} </h1>
-      {% autoescape off %}
-      <div style="word-break: break-all; overflow-wrap: break-word;"> {{table.table_subtitle}} </div>
-      {% endautoescape %}
+    {% if charts %}
+    {% for chart in charts %}
+    <div class="chart-card">{% autoescape off %}{{ chart }}{% endautoescape %}</div>
+    {% endfor %}
+    {% endif %}
 
-      <table id="{{table.table_id}}" class="display compact nowrap" width="100%"{% if table.column_widths %} style="table-layout:fixed;"{% endif %}>
+    {% for table in tables %}
+    <div class="table-card">
+      <h3>{{ table.table_title }}</h3>
+      {% if table.table_subtitle %}
+        {% autoescape off %}
+        <div class="table-subtitle">{{ table.table_subtitle }}</div>
+        {% endautoescape %}
+      {% endif %}
+
+      <table id="{{ table.table_id }}" class="btcx-table display compact nowrap" width="100%"{% if table.column_widths %} style="table-layout:fixed;"{% endif %}>
+        {% if table.column_widths %}
+        <colgroup>
+          {% for width in table.column_widths %}
+          <col style="width: {{ width }};">
+          {% endfor %}
+        </colgroup>
+        {% endif %}
 
         <thead>
           <tr>
@@ -216,7 +427,12 @@
         </tbody>
       </table>
     </div>
-  {% endfor %}
+    {% endfor %}
+
+    {% if footer %}
+    <footer class="footer">{{ footer }}</footer>
+    {% endif %}
+  </main>
 
   </body>
 </html>
